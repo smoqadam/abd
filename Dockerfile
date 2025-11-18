@@ -178,26 +178,18 @@ COPY <<'EOF' /entrypoint.sh
 #!/bin/bash
 set -e
 
-# Wait for database to be ready (if using external DB)
-if [ -n "$DATABASE_URL" ]; then
-    echo "Checking database connection..."
-    until php bin/console doctrine:query:sql "SELECT 1" > /dev/null 2>&1; do
-        echo "Database not ready, waiting..."
-        sleep 2
-    done
-    echo "Database is ready!"
-fi
+# Create necessary directories
+mkdir -p /app/var /app/downloads
+chown -R www-data:www-data /app/var /app/downloads
 
-# Run migrations
-echo "Running database migrations..."
-php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+# Create database schema
+echo "Creating database schema..."
+php bin/console doctrine:schema:create --no-interaction || true
+php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration || true
 
 # Setup messenger transports
 echo "Setting up messenger transports..."
-php bin/console messenger:setup-transports
-
-# Set proper permissions
-chown -R www-data:www-data /app/var /app/downloads
+php bin/console messenger:setup-transports || true
 
 # Start supervisor
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf
