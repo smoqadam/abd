@@ -1,0 +1,33 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ghcr.io/${GITHUB_REPOSITORY:-audiobookscraperdownloader}:latest
+    container_name: audiobook-scraper
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    volumes:
+      # Persist downloads
+      - audiobook-downloads:/app/downloads
+      # Persist database
+      - audiobook-data:/app/var
+    environment:
+      - APP_ENV=prod
+      - APP_SECRET=${APP_SECRET:-change-me-in-production}
+      - DATABASE_URL=sqlite:///%kernel.project_dir%/var/data.db
+      - MESSENGER_TRANSPORT_DSN=doctrine://default?auto_setup=1
+      - DOWNLOAD_DIR=/app/downloads
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  audiobook-downloads:
+    driver: local
+  audiobook-data:
+    driver: local

@@ -1,0 +1,63 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Audiobooks{% endblock %}
+
+{% block body %}
+    <div class="header">
+        <h1>Audiobooks</h1>
+        <div class="action-buttons">
+            <a href="{{ path('scrape') }}" class="btn">Scrape New Books</a>
+            <a href="{{ path('scrape', {full: 1}) }}" class="btn btn-warning" onclick="return confirm('This will rescan all sites from page 1. Continue?')">Full Rescan</a>
+            <a href="{{ path('scrape_reset') }}" class="btn btn-secondary" onclick="return confirm('Reset all scraper states?')">Reset Scrapers</a>
+        </div>
+    </div>
+
+    {% if books is empty %}
+        <div class="empty-state">
+            <p>No audiobooks found yet.</p>
+            <p>Click "Refresh Books" to start scraping!</p>
+        </div>
+    {% else %}
+        <div class="pagination-info">
+            <p>Showing page {{ currentPage }} of {{ totalPages }} ({{ totalBooks }} total books)</p>
+        </div>
+
+        <div class="books">
+            {% for book in books %}
+                <div class="book">
+                    {% if book.coverUrl %}
+                        <img src="{{ book.coverUrl }}" alt="{{ book.title }}">
+                    {% else %}
+                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='250'%3E%3Crect fill='%23ddd' width='200' height='250'/%3E%3Ctext fill='%23999' x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle'%3ENo Cover%3C/text%3E%3C/svg%3E" alt="{{ book.title }}">
+                    {% endif %}
+                    <h3>{{ book.title }}</h3>
+                    <p>{{ book.author }}</p>
+                    <p class="site">{{ book.sourceSite }}</p>
+                    <a href="{{ path('download', {id: book.id}) }}" class="download-btn">Download</a>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if totalPages > 1 %}
+            <div class="pagination">
+                {% if currentPage > 1 %}
+                    <a href="{{ path('home', {page: 1}) }}" class="page-btn">&laquo; First</a>
+                    <a href="{{ path('home', {page: currentPage - 1}) }}" class="page-btn">&lsaquo; Previous</a>
+                {% endif %}
+
+                {% for i in range(max(1, currentPage - 2), min(totalPages, currentPage + 2)) %}
+                    {% if i == currentPage %}
+                        <span class="page-btn active">{{ i }}</span>
+                    {% else %}
+                        <a href="{{ path('home', {page: i}) }}" class="page-btn">{{ i }}</a>
+                    {% endif %}
+                {% endfor %}
+
+                {% if currentPage < totalPages %}
+                    <a href="{{ path('home', {page: currentPage + 1}) }}" class="page-btn">Next &rsaquo;</a>
+                    <a href="{{ path('home', {page: totalPages}) }}" class="page-btn">Last &raquo;</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    {% endif %}
+{% endblock %}

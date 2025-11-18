@@ -1,0 +1,52 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Docker
+Dockerfile
+docker-compose.yml
+compose.yaml
+compose.override.yaml
+.dockerignore
+
+# Documentation
+README.md
+*.md
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Symfony
+/var/
+/vendor/
+/public/bundles/
+/public/downloads/
+.env.local
+.env.local.php
+.env.*.local
+.phpunit.result.cache
+
+# Node (if applicable)
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Build artifacts
+*.log
+*.cache
+
+# Testing
+/phpunit.xml
+/.phpunit.cache
+
+# CI/CD
+/.github/
