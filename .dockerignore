@@ -26,8 +26,9 @@ README.md
 Thumbs.db
 
 # Symfony
-/var/
-/vendor/
+/var/cache/
+/var/log/
+/var/sessions/
 /public/bundles/
 /public/downloads/
 .env.local

@@ -26,12 +26,24 @@ abstract class AbstractScraper implements ScraperInterface
 
     protected function createClient(): Client
     {
-        return Client::createChromeClient(null, [
+        $options = [
             '--headless',
             '--disable-gpu',
             '--no-sandbox',
             '--disable-dev-shm-usage',
-        ]);
+            '--disable-setuid-sandbox',
+            '--disable-web-security',
+            '--window-size=1920,1080',
+        ];
+
+        // Use custom Chrome binary if specified (for Docker)
+        $arguments = [];
+        if ($chromeBinary = getenv('PANTHER_CHROME_BINARY')) {
+            $arguments['connection_timeout_in_ms'] = 10000;
+            $arguments['request_timeout_in_ms'] = 30000;
+        }
+
+        return Client::createChromeClient(null, $options, $arguments);
     }
 
     protected function safeGetText($element): ?string

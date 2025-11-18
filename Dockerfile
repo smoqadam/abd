@@ -10,10 +10,19 @@ RUN apk add --no-cache \
     bash \
     sqlite \
     sqlite-dev \
-    linux-headers
+    linux-headers \
+    libzip-dev \
+    zlib-dev \
+    chromium \
+    chromium-chromedriver \
+    nss \
+    freetype \
+    harfbuzz \
+    ca-certificates \
+    ttf-freefont
 
 # Install PHP extensions
-RUN docker-php-ext-install pdo_sqlite opcache
+RUN docker-php-ext-install pdo_sqlite opcache zip
 
 # Install Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -34,8 +43,8 @@ COPY . .
 RUN composer dump-autoload --optimize --classmap-authoritative
 
 # Clear cache and warmup
-RUN php bin/console cache:clear --env=prod --no-debug
-RUN php bin/console cache:warmup --env=prod --no-debug
+RUN php bin/console cache:clear --env=prod --no-debug || true
+RUN php bin/console cache:warmup --env=prod --no-debug || true
 
 # Production stage
 FROM php:8.3-fpm-alpine
@@ -47,10 +56,24 @@ RUN apk add --no-cache \
     sqlite-dev \
     nginx \
     supervisor \
-    curl
+    curl \
+    libzip-dev \
+    zlib-dev \
+    chromium \
+    chromium-chromedriver \
+    nss \
+    freetype \
+    harfbuzz \
+    ca-certificates \
+    ttf-freefont
 
 # Install PHP extensions
-RUN docker-php-ext-install pdo_sqlite opcache
+RUN docker-php-ext-install pdo_sqlite opcache zip
+
+# Set Panther environment variables for Chromium
+ENV PANTHER_NO_SANDBOX=1
+ENV PANTHER_CHROME_DRIVER_BINARY=/usr/bin/chromedriver
+ENV PANTHER_CHROME_BINARY=/usr/bin/chromium-browser
 
 # Configure PHP for production
 RUN { \
