@@ -22,7 +22,7 @@ A Symfony web application that scrapes audiobook listings from multiple sites an
 6. fulllengthaudiobooks.net
 7. bigaudiobooks.net
 
-## Quick Start (Docker - Recommended)
+## Quick Start (Docker)
 
 ### Using Docker Compose
 
@@ -40,19 +40,10 @@ docker compose up -d
 3. **Access the application:**
    - Open your browser and go to `http://localhost:8080`
 
-That's it! The application is now running with:
-- Nginx web server
-- PHP-FPM
-- 2 background workers processing downloads
-- Persistent volumes for downloads and database
-
 ### Using Pre-built Image from GHCR
 
 ```bash
-# Pull the latest image
 docker pull ghcr.io/YOUR_USERNAME/audiobookscraperdownloader:latest
-
-# Run with Docker Compose
 docker compose up -d
 ```
 
@@ -303,7 +294,7 @@ Example cron schedules:
 The repository includes a GitHub Actions workflow that automatically:
 - Builds Docker images on push to `main` or tags
 - Pushes images to GitHub Container Registry (GHCR)
-- Supports multi-platform builds (amd64, arm64)
+- Builds for ARM64 architecture
 - Tags images appropriately (latest, version, sha)
 
 ### Setup Instructions:
@@ -332,7 +323,7 @@ docker pull ghcr.io/YOUR_USERNAME/audiobookscraperdownloader:latest
 # Pull specific version
 docker pull ghcr.io/YOUR_USERNAME/audiobookscraperdownloader:v1.0.0
 
-# Run with docker compose
+# Run
 docker compose up -d
 ```
 

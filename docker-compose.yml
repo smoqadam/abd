@@ -9,9 +9,7 @@ services:
     ports:
       - "${HTTP_PORT:-8080}:80"
     volumes:
-      # Persist downloads
       - audiobook-downloads:/app/downloads
-      # Persist database
       - audiobook-data:/app/var
     environment:
       - APP_ENV=prod
@@ -19,12 +17,18 @@ services:
       - DATABASE_URL=sqlite:///%kernel.project_dir%/var/data.db
       - MESSENGER_TRANSPORT_DSN=doctrine://default?auto_setup=1
       - DOWNLOAD_DIR=/app/downloads
+      - PANTHER_NO_SANDBOX=1
+      - PANTHER_CHROME_DRIVER_BINARY=/usr/bin/chromedriver
+      - PANTHER_CHROME_BINARY=/usr/bin/chromium-browser
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost/"]
       interval: 30s
       timeout: 3s
       retries: 3
       start_period: 40s
+    mem_limit: 2g
+    mem_reservation: 1g
+    cpus: 2
 
 volumes:
   audiobook-downloads:
