@@ -2,104 +2,71 @@
 
 namespace App\Controller;
 
-use App\Entity\Book;
-use App\Repository\BookRepository;
+use App\Message\ScrapeWebsiteMessage;
 use App\Repository\ScraperStateRepository;
-use App\Service\Scraper\GoldenAudiobookScraper;
-use App\Service\Scraper\HdAudiobooksScraper;
-use App\Service\Scraper\HotAudiobooksScraper;
-use App\Service\Scraper\AppAudiobooksScraper;
-use App\Service\Scraper\BookAudiobookScraper;
-use App\Service\Scraper\FullLengthAudiobooksScraper;
-use App\Service\Scraper\BigAudiobooksScraper;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Annotation\Route;
 
 class ScraperController extends AbstractController
 {
+    private const SITES = [
+        'goldenaudiobook.net',
+        'hdaudiobooks.net',
+        'hotaudiobooks.com',
+        'appaudiobooks.net',
+        'bookaudiobook.net',
+        'fulllengthaudiobooks.net',
+        'bigaudiobooks.net',
+    ];
+
     #[Route('/scrape', name: 'scrape')]
     public function scrapeAll(
         Request $request,
-        BookRepository $bookRepository,
+        MessageBusInterface $messageBus,
         ScraperStateRepository $scraperStateRepository
     ): Response {
         $fullRescan = $request->query->getBoolean('full', false);
 
-        $scrapers = [
-            new GoldenAudiobookScraper(),
-            new HdAudiobooksScraper(),
-            new HotAudiobooksScraper(),
-            new AppAudiobooksScraper(),
-            new BookAudiobookScraper(),
-            new FullLengthAudiobooksScraper(),
-            new BigAudiobooksScraper(),
-        ];
+        $queuedSites = 0;
 
-        $totalBooks = 0;
-        $totalPages = 0;
+        foreach (self::SITES as $siteName) {
+            // Get or create scraper state
+            $state = $scraperStateRepository->findOrCreateForSite($siteName);
 
-        foreach ($scrapers as $scraper) {
-            try {
-                $siteName = $scraper->getSiteName();
-
-                // Get or create scraper state
-                $state = $scraperStateRepository->findOrCreateForSite($siteName);
-
-                // Skip if scraping is disabled for this site
-                if (!$state->isScrapingEnabled()) {
-                    continue;
-                }
-
-                // Determine start page
-                $startPage = $fullRescan ? 1 : ($state->getLastScrapedPage() + 1);
-
-                // If full rescan, reset the state
-                if ($fullRescan) {
-                    $scraperStateRepository->resetSite($siteName);
-                }
-
-                // Scrape with incremental approach (10 pages at a time by default)
-                $result = $scraper->scrapeListings($startPage, 10);
-                $books = $result['books'];
-                $lastPage = $result['lastPage'];
-
-                $newBooksCount = 0;
-                foreach ($books as $bookData) {
-                    // Check if book already exists
-                    if (!$bookRepository->bookExists($bookData['bookUrl'])) {
-                        $book = new Book();
-                        $book->setTitle($bookData['title']);
-                        $book->setAuthor($bookData['author']);
-                        $book->setCoverUrl($bookData['coverUrl']);
-                        $book->setBookUrl($bookData['bookUrl']);
-                        $book->setSourceSite($siteName);
-                        $book->setScrapedAt(new \DateTime());
-
-                        $bookRepository->save($book);
-                        $newBooksCount++;
-                        $totalBooks++;
-                    }
-                }
-
-                // Update scraper state
-                $state->setLastScrapedPage($lastPage);
-                $state->setLastScrapedAt(new \DateTime());
-                $state->incrementTotalBooksScraped($newBooksCount);
-                $scraperStateRepository->save($state);
-
-                $totalPages += ($lastPage - $startPage + 1);
-
-            } catch (\Exception $e) {
-                // Continue with next scraper if one fails
-                $this->addFlash('error', "Error scraping {$scraper->getSiteName()}: " . $e->getMessage());
+            // Skip if scraping is disabled for this site
+            if (!$state->isScrapingEnabled()) {
+                continue;
             }
+
+            // Determine start page and max pages
+            if ($fullRescan) {
+                // Full rescan: start from page 1, scrape many pages
+                $startPage = 1;
+                $maxPages = 100; // Scrape up to 100 pages for full scan
+            } else {
+                // Incremental: check last 5 pages
+                $lastPage = $state->getLastScrapedPage();
+                $startPage = max(1, $lastPage - 4); // Go back 4 pages to ensure overlap
+                $maxPages = 5;
+            }
+
+            // Dispatch async scraping job
+            $messageBus->dispatch(new ScrapeWebsiteMessage(
+                siteName: $siteName,
+                startPage: $startPage,
+                maxPages: $maxPages,
+                isFullScan: $fullRescan
+            ));
+
+            $queuedSites++;
         }
 
         $message = $fullRescan
-            ? "Full rescan: Scraped {$totalBooks} new books from {$totalPages} pages!"
-            : "Incremental scrape: Found {$totalBooks} new books from {$totalPages} pages!";
+            ? "Full rescan started for {$queuedSites} sites! Scraping in background..."
+            : "Incremental scrape queued for {$queuedSites} sites (checking last 5 pages each)";
 
         $this->addFlash('success', $message);
 

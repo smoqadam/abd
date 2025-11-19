@@ -124,7 +124,8 @@ abstract class AbstractScraper implements ScraperInterface
     protected function getNextPageUrl($crawler): ?string
     {
         try {
-            $nextLink = $crawler->filter('.next, .next-page, a.next, .pagination .next, .pagination .cv-pageitem-next a .nav-next a, .nav-links .next')->first();
+            // Fixed: Added missing comma between selectors
+            $nextLink = $crawler->filter('.next, .next-page, a.next, .pagination .next, .pagination .cv-pageitem-next a, .nav-next a, .nav-links .next')->first();
             return $this->safeGetAttribute($nextLink, 'href');
         } catch (\Exception $e) {
             return null;

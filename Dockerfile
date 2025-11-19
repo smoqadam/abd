@@ -160,11 +160,33 @@ stderr_logfile=/dev/stderr
 stderr_logfile_maxbytes=0
 autorestart=true
 
-[program:messenger]
+[program:messenger-download]
 command=php /app/bin/console messenger:consume async --time-limit=3600
 user=www-data
 numprocs=2
 process_name=%(program_name)s_%(process_num)02d
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+stderr_logfile=/dev/stderr
+stderr_logfile_maxbytes=0
+autorestart=true
+startsecs=0
+
+[program:messenger-scraping]
+command=php /app/bin/console messenger:consume scraping --time-limit=3600
+user=www-data
+numprocs=1
+process_name=%(program_name)s_%(process_num)02d
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+stderr_logfile=/dev/stderr
+stderr_logfile_maxbytes=0
+autorestart=true
+startsecs=0
+
+[program:auto-update]
+command=php /app/bin/console app:auto-update --daemon --interval=60
+user=www-data
 stdout_logfile=/dev/stdout
 stdout_logfile_maxbytes=0
 stderr_logfile=/dev/stderr

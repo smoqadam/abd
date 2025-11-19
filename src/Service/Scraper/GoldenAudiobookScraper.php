@@ -24,8 +24,13 @@ class GoldenAudiobookScraper extends AbstractScraper
                 // Scrape current page
                 $crawler = $client->request('GET', $currentUrl);
 
-                // Wait for content to load
-                $client->waitFor('.post', 10);
+                // Wait for content to load with timeout
+                try {
+                    $client->waitFor('.post', 10);
+                } catch (\Exception $e) {
+                    // Timeout or element not found - likely reached end
+                    break;
+                }
 
                 // Extract books from this page
                 $pageBooks = $this->extractBooksFromPage($crawler);
@@ -40,17 +45,22 @@ class GoldenAudiobookScraper extends AbstractScraper
                 $pagesScraped++;
 
                 // Check if there's a next page
-                if ($this->hasNextPage($crawler)) {
-                    $currentPage++;
-                    // Small delay to avoid hammering the server
-                    sleep(1);
-                } else {
+                if (!$this->hasNextPage($crawler)) {
                     break;
                 }
+
+                $currentPage++;
+
+                // Small delay to avoid hammering the server
+                sleep(1);
             }
 
         } catch (\Exception $e) {
-            // Log error or handle it
+            // If we scraped at least one page, return what we have
+            // Otherwise re-throw
+            if ($pagesScraped === 0) {
+                throw $e;
+            }
         } finally {
             $client->quit();
         }

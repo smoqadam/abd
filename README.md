@@ -13,9 +13,15 @@ Open `http://localhost:8080`
 
 ## Usage
 
-1. Click **"Scrape New Books"** - Scrapes 10 pages per site (incremental)
-2. Click **"Download"** on any book - Downloads in background
-3. Files saved to Docker volume `audiobook-downloads`
+### Initial Setup (First Time)
+1. Click **"Full Rescan"** - Scrapes up to 100 pages per site in background
+2. Wait for scraping to complete (check logs with `docker compose logs -f`)
+
+### Regular Use
+1. Auto-update runs every 60 minutes checking last 5 pages for new content
+2. Or click **"Scrape New Books"** to manually trigger incremental scan
+3. Click **"Download"** on any book - Downloads in background
+4. Files saved to Docker volume `audiobook-downloads`
 
 ## Configuration
 
@@ -64,10 +70,13 @@ docker compose -f docker-compose.standalone.yml up -d
 
 ## Features
 
+- **Background scraping**: All scraping happens async, no timeouts
+- **Auto-update worker**: Checks last 5 pages every 60 minutes for new content
 - **Incremental scraping**: Only scrapes new pages, not everything
 - **Background downloads**: Downloads don't block the UI
 - **Pagination**: 50 books per page
-- **Auto-retry**: Failed downloads retry automatically
+- **Auto-retry**: Failed jobs retry automatically
+- **Separate queues**: Scraping and downloading in separate workers
 
 ## Environment Variables
 

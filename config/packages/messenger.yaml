@@ -7,10 +7,22 @@ framework:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
                 options:
                     queue_name: async
+                retry_strategy:
+                    max_retries: 3
+                    delay: 1000
+                    multiplier: 2
+            scraping:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    queue_name: scraping
+                retry_strategy:
+                    max_retries: 2
+                    delay: 5000
             failed: 'doctrine://default?queue_name=failed'
 
         routing:
             'App\Message\DownloadBookMessage': async
+            'App\Message\ScrapeWebsiteMessage': scraping
 
 # when@test:
 #    framework:
